@@ -74,3 +74,18 @@ SLT is a signed compare.
 | `alu_ctrl` | out | 4 | To the ALU |
 
 Combinational. When `ALUOp` is `00` or `01` the function fields are ignored.
+
+### `regfile` (`rtl/regfile.v`)
+
+| Port | Dir | Width | Description |
+|---|---|---|---|
+| `clk` | in | 1 | Clock, writes happen on the rising edge |
+| `write_enable` | in | 1 | 1 = write `rd_data` into `rd_addr` at the next rising edge |
+| `rs1_addr` | in | 5 | Source register 1 select |
+| `rs2_addr` | in | 5 | Source register 2 select |
+| `rd_addr` | in | 5 | Destination register select |
+| `rd_data` | in | 32 | Value to write |
+| `rs1_data` | out | 32 | Value of register `rs1_addr` |
+| `rs2_data` | out | 32 | Value of register `rs2_addr` |
+
+32 x 32-bit registers. Reads are combinational and there is no write-to-read forwarding, so a read in the same cycle as a write returns the old value. Writes are synchronous. x0 always reads as 0 and writes to it are ignored. Registers are not reset, so unwritten registers read as X in simulation.
