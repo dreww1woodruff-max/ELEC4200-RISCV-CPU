@@ -77,6 +77,25 @@ Any other code makes the ALU output 0.
 
 R-type instructions have no immediate, so their `imm_sel` is a don't-care.
 
+## pc_sel (next-PC select)
+
+2 bits. Picks where the PC goes at the next rising edge. The control unit generates it from the opcode and the ALU `zero` flag, so the branch decision is made outside the `pc` module.
+
+| pc_sel | Name | Next PC |
+|---|---|---|
+| `00` | PC_PLUS4 | `pc + 4` |
+| `01` | PC_REL | `pc + imm` (taken BEQ/BNE, JAL) |
+| `10` | PC_JALR | `(rs1_data + imm) & ~1` |
+| `11` | unused | falls back to `pc + 4` |
+
+### Instruction to pc_sel
+
+| Instruction | pc_sel |
+|---|---|
+| All non-control-flow instructions, and BEQ/BNE not taken | `00` |
+| BEQ when `zero` = 1, BNE when `zero` = 0, JAL | `01` |
+| JALR | `10` |
+
 ## Module ports
 
 ### `alu` (`rtl/alu.v`)
@@ -147,3 +166,17 @@ Parameter `DEPTH` is the number of 32-bit words (default 256, so valid byte addr
 | `instr` | out | 32 | Instruction word at `addr` |
 
 Parameter `DEPTH` is the number of 32-bit words (default 256, must be a power of 2, so valid byte addresses are `0x000` to `0x3FC`). Parameter `INIT_FILE` is an optional hex file loaded with `$readmemh` (one 32-bit word per line, `@addr` sets the start word). Read-only with a combinational read and no clock. `addr[1:0]` is ignored and addresses past the end wrap. Words not set by `INIT_FILE` read as NOP (`0x00000013`, `addi x0, x0, 0`), unlike `dmem`, which reads 0.
+
+### `pc` (`rtl/pc.v`)
+
+| Port | Dir | Width | Description |
+|---|---|---|---|
+| `clk` | in | 1 | Clock, PC updates on the rising edge |
+| `reset` | in | 1 | Synchronous, active high, PC becomes 0 |
+| `pc_sel` | in | 2 | Next-PC select (table above) |
+| `imm` | in | 32 | From `immgen` (B or J type, or I type for JALR) |
+| `rs1_data` | in | 32 | From `regfile`, used by JALR |
+| `pc` | out | 32 | Current instruction byte address, to `imem` |
+| `pc_plus4` | out | 32 | `pc + 4`, the link value written to `rd` by JAL and JALR |
+
+The PC register is the only state in this module. The next-PC mux is combinational, and `pc_plus4` updates whenever `pc` does. `reset` overrides `pc_sel`. The PC is not initialized, so it reads X until the first rising edge with `reset` high. The top level must pulse `reset` before the first fetch. JALR clears bit 0 of the target only, it does not force word alignment (`imem` ignores `addr[1:0]`).
