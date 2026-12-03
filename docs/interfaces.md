@@ -36,6 +36,9 @@ vvp sim/<name>_tb
 | ADD, SUB, AND, OR, XOR, SLT | `10` |
 | ADDI, ANDI, ORI | `11` |
 | LW, SW, JAL, JALR | `00` |
+| BEQ, BNE | `01` |
+
+BEQ and BNE subtract rs1 - rs2 and use the ALU `zero` flag. The control unit takes the branch when `zero` is 1 for BEQ, or when `zero` is 0 for BNE.
 
 ## alu_ctrl (ALU control output, ALU input)
 
@@ -51,6 +54,28 @@ vvp sim/<name>_tb
 | SLT | `4'b0010` |
 
 Any other code makes the ALU output 0.
+
+## imm_sel (immediate generator select)
+
+2 bits. Picks which instruction format `immgen` decodes. There is no U-type (no LUI), so 2 bits are enough.
+
+| imm_sel | Name | Format |
+|---|---|---|
+| `00` | IMM_I | I-type: `instr[31:20]` |
+| `01` | IMM_S | S-type: `{instr[31:25], instr[11:7]}` |
+| `10` | IMM_B | B-type: `{instr[31], instr[7], instr[30:25], instr[11:8], 1'b0}` |
+| `11` | IMM_J | J-type: `{instr[31], instr[19:12], instr[20], instr[30:21], 1'b0}` |
+
+### Instruction to imm_sel
+
+| Instruction | imm_sel |
+|---|---|
+| ADDI, ANDI, ORI, LW, JALR | `00` |
+| SW | `01` |
+| BEQ, BNE | `10` |
+| JAL | `11` |
+
+R-type instructions have no immediate, so their `imm_sel` is a don't-care.
 
 ## Module ports
 
@@ -76,6 +101,16 @@ SLT is a signed compare.
 | `alu_ctrl` | out | 4 | To the ALU |
 
 Combinational. When `ALUOp` is `00` or `01` the function fields are ignored.
+
+### `immgen` (`rtl/immgen.v`)
+
+| Port | Dir | Width | Description |
+|---|---|---|---|
+| `instr` | in | 32 | Full instruction word |
+| `imm_sel` | in | 2 | Immediate format select (table above) |
+| `imm` | out | 32 | Sign-extended immediate |
+
+Combinational. Every immediate is sign-extended from `instr[31]`. The B-type and J-type immediates already include the implicit 0 in bit 0, so the PC adder uses `imm` directly with no extra shift. Ranges: I and S are -2048 to +2047, B is -4096 to +4094, J is -1048576 to +1048574 (B and J are even offsets only).
 
 ### `regfile` (`rtl/regfile.v`)
 
