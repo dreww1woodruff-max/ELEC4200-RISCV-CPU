@@ -16,6 +16,8 @@ iverilog -o sim/<name>_tb rtl/<module>.v tb/<name>_tb.v
 vvp sim/<name>_tb
 ```
 
+`imem_tb` loads `tb/imem_test.hex`, so run `vvp` from the project root for the path to resolve.
+
 ## ALUOp (ALU control input)
 
 2 bits. It tells the ALU control block whether the opcode alone decides the ALU operation, or the function fields must be decoded.
@@ -101,3 +103,12 @@ Combinational. When `ALUOp` is `00` or `01` the function fields are ignored.
 | `read_data` | out | 32 | Word at `addr`, for LW |
 
 Parameter `DEPTH` is the number of 32-bit words (default 256, so valid byte addresses are `0x000` to `0x3FC`). Only word accesses (LW/SW) are supported, so `addr[1:0]` is ignored. Reads are combinational and there is no write-to-read forwarding, so a read in the same cycle as a write returns the old value. Writes are synchronous. Memory is zeroed at time 0, so unwritten words read 0 (unlike `regfile`, which reads X).
+
+### `imem` (`rtl/imem.v`)
+
+| Port | Dir | Width | Description |
+|---|---|---|---|
+| `addr` | in | 32 | Byte address (word aligned), from the PC |
+| `instr` | out | 32 | Instruction word at `addr` |
+
+Parameter `DEPTH` is the number of 32-bit words (default 256, must be a power of 2, so valid byte addresses are `0x000` to `0x3FC`). Parameter `INIT_FILE` is an optional hex file loaded with `$readmemh` (one 32-bit word per line, `@addr` sets the start word). Read-only with a combinational read and no clock. `addr[1:0]` is ignored and addresses past the end wrap. Words not set by `INIT_FILE` read as NOP (`0x00000013`, `addi x0, x0, 0`), unlike `dmem`, which reads 0.

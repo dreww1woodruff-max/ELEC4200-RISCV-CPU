@@ -1,0 +1,11 @@
+// word 0: addi x5, x0, 10
+00A00293
+// word 1: add x7, x5, x6
+006283B3
+// word 2: sw x6, 8(x5)
+0062A423
+// word 3: jal x1, 2052
+005000EF
+// word 255 (byte address 0x3FC): jal x0, 0
+@FF
+0000006F
