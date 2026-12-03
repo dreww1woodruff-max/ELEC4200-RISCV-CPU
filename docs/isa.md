@@ -15,6 +15,14 @@
 | **I** | imm[11:5] | imm[4:0] | rs1 | funct3 | rd | opcode |
 | **S** | imm[11:5] | rs2 | rs1 | funct3 | imm[4:0] | opcode |
 
+### B-type
+
+| 31 | 30:25 | 24:20 | 19:15 | 14:12 | 11:8 | 7 | 6:0 |
+|---|---|---|---|---|---|---|---|
+| imm[12] | imm[10:5] | rs2 | rs1 | funct3 | imm[4:1] | imm[11] | opcode |
+
+imm[0] is implicitly 0, so branch offsets are even and range from -4096 to +4094.
+
 ### J-type
 
 | 31 | 30:21 | 20 | 19:12 | 11:7 | 6:0 |
@@ -40,6 +48,8 @@ imm[0] is implicitly 0.
 | SW | S | 0100011 | 010 | n/a | mem[rs1 + imm] = rs2 |
 | JAL | J | 1101111 | n/a | n/a | rd = PC + 4; PC = PC + imm |
 | JALR | I | 1100111 | 000 | n/a | rd = PC + 4; PC = (rs1 + imm) & ~1 |
+| BEQ | B | 1100011 | 000 | n/a | if (rs1 == rs2) PC = PC + imm |
+| BNE | B | 1100011 | 001 | n/a | if (rs1 != rs2) PC = PC + imm |
 
 ## Worked examples
 
@@ -89,3 +99,20 @@ Jumps to PC + 2052 and saves PC + 4 in x1. The offset 2052 = `0x804`, which as a
 | 0 | 0000000010 | 1 | 00000000 | 00001 | 1101111 |
 
 Binary: `0000 0000 0101 0000 0000 0000 1110 1111` = `0x005000EF`
+
+### B-type: `beq x1, x2, 2052`
+
+Jumps to PC + 2052 if x1 == x2, otherwise continues at PC + 4. The offset 2052 = `0x804`, which as a 13-bit immediate imm[12:0] is `0 1000 0000 0100`, so imm[11] and imm[2] are set. It was chosen to exercise the scrambled layout.
+
+| imm bit(s) | Value | Lands in instruction bits |
+|---|---|---|
+| imm[12] | 0 | 31 |
+| imm[10:5] | 000000 | 30:25 |
+| imm[4:1] | 0010 | 11:8 |
+| imm[11] | 1 | 7 |
+
+| imm[12] | imm[10:5] | rs2 | rs1 | funct3 | imm[4:1] | imm[11] | opcode |
+|---|---|---|---|---|---|---|---|
+| 0 | 000000 | 00010 | 00001 | 000 | 0010 | 1 | 1100011 |
+
+Binary: `0000 0000 0010 0000 1000 0010 1110 0011` = `0x002082E3`
