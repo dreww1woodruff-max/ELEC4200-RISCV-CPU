@@ -13,6 +13,7 @@ module alu_control (
 
     localparam  ADD = 4'b0000,
                 SUB = 4'b1000;
+                
 
     always @(*) begin
         case (ALUOp)
