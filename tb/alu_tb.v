@@ -26,20 +26,23 @@ task check;
     input [3:0] ctrl;
     input [31:0] in_a, in_b, expected;
     input [8*8-1:0] name;
+    reg expected_zero;
     begin
         alu_ctrl = ctrl; a = in_a; b = in_b;
+        expected_zero = (expected === 32'h0);
         #10;
-        if (expected === result) begin
-            $display("PASS: %s  a=%08h b=%08h result=%08h", name, a, b, result);
+        if (expected === result && zero === expected_zero) begin
+            $display("PASS: %s  a=%08h b=%08h result=%08h zero=%b", name, a, b, result, zero);
             pass_count = pass_count + 1;
         end
-        
         else begin
-            $display("FAIL: %s  a=%08h b=%08h expected=%08h, got=%08h", name, a, b, expected, result);
+            $display("FAIL: %s  a=%08h b=%08h expected=%08h got=%08h expected_zero=%b got_zero=%b",
+                     name, a, b, expected, result, expected_zero, zero);
             fail_count = fail_count + 1;
         end
-    end 
-endtask 
+    end
+endtask
+
 initial begin
     pass_count = 0;
     fail_count = 0;
@@ -68,7 +71,7 @@ initial begin
     check(SLT , 32'd5, 32'd5, 32'h0, "SLT");                     // equal -> 0
     check(SLT , 32'h8000_0000, 32'h7FFF_FFFF, 32'h1, "SLT");     // INT_MIN < INT_MAX
 
-    check(4'b1111, 32'h1, 32'h1, 32'h0, "DFLT");                 // unused code -> 0
+    check(4'b1111, 32'h1, 32'h1, 32'h0, "DEFAULT");                 // unused code -> 0
 
     $display("%0d passed, %0d failed", pass_count, fail_count);
     $finish;
