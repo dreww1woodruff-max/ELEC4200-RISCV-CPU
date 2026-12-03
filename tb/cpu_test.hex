@@ -1,0 +1,29 @@
+// test program for tb/cpu_tb.v, covers all 15 instructions
+00A00093 // 00: addi x1, x0, 10
+FFD00113 // 04: addi x2, x0, -3
+002081B3 // 08: add  x3, x1, x2      x3 = 7
+40208233 // 0C: sub  x4, x1, x2      x4 = 13
+0020F2B3 // 10: and  x5, x1, x2      x5 = 8
+0020E333 // 14: or   x6, x1, x2      x6 = -1
+0020C3B3 // 18: xor  x7, x1, x2      x7 = -9
+00112433 // 1C: slt  x8, x2, x1      x8 = 1 (signed)
+0060F493 // 20: andi x9, x1, 6       x9 = 2
+0050E513 // 24: ori  x10, x1, 5      x10 = 15
+00402423 // 28: sw   x4, 8(x0)
+00802583 // 2C: lw   x11, 8(x0)      x11 = 13
+00000613 // 30: addi x12, x0, 0      loop counter
+00160613 // 34: addi x12, x12, 1     0x34: loop top
+FE161EE3 // 38: bne  x12, x1, -4     loop until x12 = 10
+00160463 // 3C: beq  x12, x1, 8      taken
+06300693 // 40: addi x13, x0, 99     skipped
+00161463 // 44: bne  x12, x1, 8      not taken
+00100713 // 48: addi x14, x0, 1      runs
+00208463 // 4C: beq  x1, x2, 8       not taken
+00100793 // 50: addi x15, x0, 1      runs
+00C0086F // 54: jal  x16, 12         0x54 -> 0x60, x16 = 0x58
+00500893 // 58: addi x17, x0, 5      0x58: runs after return
+00C0006F // 5C: jal  x0, 12          0x5C -> 0x68
+00180967 // 60: jalr x18, 1(x16)     0x60: back to 0x58 (bit 0 cleared), x18 = 0x64
+06300693 // 64: addi x13, x0, 99     skipped
+03700013 // 68: addi x0, x0, 55      0x68: write to x0 ignored
+0000006F // 6C: jal  x0, 0           0x6C: halt

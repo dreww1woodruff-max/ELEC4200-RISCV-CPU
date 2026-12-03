@@ -222,6 +222,22 @@ The PC register is the only state in this module. The next-PC mux is combination
 
 Combinational. Unsupported opcodes write nothing and give PC + 4. Unsupported branch `funct3` values are not taken. Other function fields are not checked, so only the instructions in `isa.md` are supported.
 
+### `cpu` (`rtl/cpu.v`)
+
+| Port | Dir | Width | Description |
+|---|---|---|---|
+| `clk` | in | 1 | Clock for `pc`, `regfile` and `dmem` |
+| `reset` | in | 1 | Synchronous, active high, must be pulsed before the first fetch |
+
+Top level, wiring only, plus the ALU `b` mux, the write-back mux and the reset write block. Parameters `IMEM_DEPTH` and `DMEM_DEPTH` (default 256) and `INIT_FILE` (program hex file) are passed to `imem` and `dmem`.
+
+`cpu_tb` uses every module and loads `tb/cpu_test.hex`, so run it from the project root:
+
+```
+iverilog -o sim/cpu_tb rtl/*.v tb/cpu_tb.v
+vvp sim/cpu_tb
+```
+
 ## Top-level reset rule
 
 The top level must block writes while `reset` is high, because instruction 0 is already decoding after the first reset edge. Connect `reg_write & ~reset` to `regfile` `write_enable` and `mem_write & ~reset` to `dmem` `mem_write`.
