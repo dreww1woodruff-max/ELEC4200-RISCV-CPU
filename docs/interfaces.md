@@ -89,3 +89,15 @@ Combinational. When `ALUOp` is `00` or `01` the function fields are ignored.
 | `rs2_data` | out | 32 | Value of register `rs2_addr` |
 
 32 x 32-bit registers. Reads are combinational and there is no write-to-read forwarding, so a read in the same cycle as a write returns the old value. Writes are synchronous. x0 always reads as 0 and writes to it are ignored. Registers are not reset, so unwritten registers read as X in simulation.
+
+### `dmem` (`rtl/dmem.v`)
+
+| Port | Dir | Width | Description |
+|---|---|---|---|
+| `clk` | in | 1 | Clock, writes happen on the rising edge |
+| `mem_write` | in | 1 | 1 = write `write_data` into the word at `addr` at the next rising edge |
+| `addr` | in | 32 | Byte address (word aligned), from the ALU result |
+| `write_data` | in | 32 | rs2 value for SW |
+| `read_data` | out | 32 | Word at `addr`, for LW |
+
+Parameter `DEPTH` is the number of 32-bit words (default 256, so valid byte addresses are `0x000` to `0x3FC`). Only word accesses (LW/SW) are supported, so `addr[1:0]` is ignored. Reads are combinational and there is no write-to-read forwarding, so a read in the same cycle as a write returns the old value. Writes are synchronous. Memory is zeroed at time 0, so unwritten words read 0 (unlike `regfile`, which reads X).
